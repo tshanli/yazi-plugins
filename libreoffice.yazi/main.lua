@@ -101,15 +101,19 @@ function M:preload(job)
     if not output then
         return true, Err("Failed to start `libreoffice`, error: %s", err)
     elseif not output.status.success then
-        return true, Err("Failed to convert PDF to image, stderr: %s", output.stderr)
+        return true, Err("Failed to convert office document to image, stderr: %s", output.stderr)
     end
 
-    local ok, err = os.rename(outdir .. fbname .. '.jpg', tostring(cache))
+    -- Keep LibreOffice's JPEG as the source and let Yazi generate the
+    -- screen-sized cache.  This avoids decoding the full-size document image
+    -- in `peek()` every time the preview is displayed.
+    local source = outdir .. fbname .. '.jpg'
+    local ok, err = os.rename(source, tostring(cache) .. '.jpg')
 
     if ok then
-        return true
+        return ya.image_precache(Url(tostring(cache) .. '.jpg'), cache)
     else
-        return false, Err("Failed to rename `%s.jpg` to `%s`, error: %s", cache, cache, err)
+        return false, Err("Failed to rename `%s` to `%s.jpg`, error: %s", source, cache, err)
     end
 end
 
